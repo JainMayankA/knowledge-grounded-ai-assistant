@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+python-dotenv
+python-multipart
+openai
+faiss-cpu
+pypdf
+sentence-transformers
+pydantic
+streamlit
+jinja2

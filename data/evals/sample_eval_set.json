@@ -1,0 +1,93 @@
+[
+  {
+    "id": "spring_boot_setup",
+    "question": "What does Spring Boot provide to simplify application setup?",
+    "expected_doc_ids": ["doc_1"],
+    "expected_keywords": ["auto-configuration", "starter dependencies", "embedded servers"],
+    "min_keyword_score": 0.34
+  },
+  {
+    "id": "spring_boot_server",
+    "question": "Name one embedded server used by Spring Boot.",
+    "expected_doc_ids": ["doc_1"],
+    "expected_keywords": ["Tomcat"],
+    "min_keyword_score": 1.0
+  },
+  {
+    "id": "spring_boot_annotation",
+    "question": "Which Spring Boot annotation is used to create REST APIs?",
+    "expected_doc_ids": ["doc_1"],
+    "expected_keywords": ["@RestController"],
+    "min_keyword_score": 1.0
+  },
+  {
+    "id": "spring_boot_jpa",
+    "question": "What is spring-boot-starter-data-jpa used for?",
+    "expected_doc_ids": ["doc_1"],
+    "expected_keywords": ["database", "JPA"],
+    "min_keyword_score": 0.5
+  },
+  {
+    "id": "fastapi_core",
+    "question": "What frameworks make FastAPI fast and type-safe?",
+    "expected_doc_ids": ["doc_2"],
+    "expected_keywords": ["Starlette", "Pydantic"],
+    "min_keyword_score": 1.0
+  },
+  {
+    "id": "fastapi_docs",
+    "question": "Where can I find FastAPI automatic documentation?",
+    "expected_doc_ids": ["doc_2"],
+    "expected_keywords": ["/docs", "/redoc"],
+    "min_keyword_score": 1.0
+  },
+  {
+    "id": "fastapi_concepts",
+    "question": "What are common FastAPI request handling concepts?",
+    "expected_doc_ids": ["doc_2"],
+    "expected_keywords": ["path parameters", "query parameters", "request body", "response models"],
+    "min_keyword_score": 0.5
+  },
+  {
+    "id": "rag_expansion",
+    "question": "What does RAG stand for?",
+    "expected_doc_ids": ["doc_3"],
+    "expected_keywords": ["Retrieval-Augmented Generation"],
+    "min_keyword_score": 1.0
+  },
+  {
+    "id": "rag_hallucination",
+    "question": "How does RAG help reduce hallucination?",
+    "expected_doc_ids": ["doc_3"],
+    "expected_keywords": ["relevant context", "prompt", "accuracy"],
+    "min_keyword_score": 0.34
+  },
+  {
+    "id": "embeddings_definition",
+    "question": "What are embeddings in this project?",
+    "expected_doc_ids": ["doc_3"],
+    "expected_keywords": ["numerical vector representations", "semantic meaning"],
+    "min_keyword_score": 0.5
+  },
+  {
+    "id": "faiss_usage",
+    "question": "What is FAISS used for here?",
+    "expected_doc_ids": ["doc_3"],
+    "expected_keywords": ["vector similarity search", "semantic search"],
+    "min_keyword_score": 0.5
+  },
+  {
+    "id": "chunk_overlap",
+    "question": "Why is chunk overlap useful?",
+    "expected_doc_ids": ["doc_3"],
+    "expected_keywords": ["avoid losing context", "chunk boundaries"],
+    "min_keyword_score": 0.5
+  },
+  {
+    "id": "unsupported_topic",
+    "question": "Which cloud platform is used to deploy this application?",
+    "expected_doc_ids": [],
+    "expected_keywords": [],
+    "expected_behavior": "no_answer"
+  }
+]
