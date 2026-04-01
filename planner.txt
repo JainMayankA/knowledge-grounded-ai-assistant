@@ -1,133 +1,239 @@
-LLM RAG Knowledge Assistant — Project Planner (Implementation Summary)
+Knowledge-Grounded AI Assistant - Project Planner
 
 Project Goal
 ------------
-Build a complete Retrieval-Augmented Generation (RAG) system from scratch that can:
-- load local documents
-- chunk and embed content using SentenceTransformers
-- index embeddings using FAISS
-- retrieve top relevant chunks for a user query
-- generate grounded answers using OpenAI
-- expose functionality via FastAPI (/ask)
-- provide a Streamlit chat UI for user interaction
+Maintain and extend a complete local Retrieval-Augmented Generation (RAG) assistant that can:
+- ingest bundled and uploaded documents
+- support `.txt` and text-based `.pdf` files
+- split documents into overlapping chunks
+- embed chunks with SentenceTransformers
+- index embeddings in FAISS
+- retrieve relevant chunks for a user question
+- generate grounded answers with OpenAI
+- expose the workflow through a FastAPI backend
+- provide a Streamlit chat UI for document upload, reindexing, and QA
+- evaluate retrieval and answer grounding with a fixed benchmark set
+
+Current Product Scope
+---------------------
+The project is no longer just a basic prototype. The current app supports:
+- persisted FAISS indexes and metadata on disk
+- a startup load path for an existing knowledge base
+- upload and rebuild flows from the Streamlit UI
+- combined indexing of bundled sample docs plus uploaded files
+- inline citation-oriented prompting and transparent source returns
+- document inventory summaries through the API
+- an evaluation script that uses a temporary in-memory store instead of overwriting the live index
 
 Core Stack
 ----------
-- Python 3.x
-- SentenceTransformers (all-MiniLM-L6-v2)
-- FAISS (vector similarity search)
-- FastAPI + Uvicorn (backend API)
-- OpenAI SDK (answer generation)
-- Streamlit (chat UI)
-- Requests (UI → API calls)
+- Python 3.10/3.11
+- FastAPI + Uvicorn
+- Streamlit
+- SentenceTransformers (`all-MiniLM-L6-v2` by default)
+- FAISS
+- OpenAI Python SDK
+- pypdf
+- requests
+- python-dotenv
 
-Key Modules & Responsibilities
-------------------------------
+Configuration
+-------------
+Primary configuration lives in `app/config.py`.
 
-1) Document Loader
-   File: app/loader.py
+Important environment variables and defaults:
+- `OPENAI_API_KEY` -> required for answer generation
+- `EMBEDDING_MODEL_NAME` -> default `all-MiniLM-L6-v2`
+- `CHAT_MODEL_NAME` -> default `gpt-4o-mini`
+- `DEFAULT_TOP_K` -> default `3`
+- `CHUNK_SIZE` -> default `450`
+- `CHUNK_OVERLAP` -> default `80`
+- `SAMPLE_DOCS_DIR` -> default `data/sample_docs`
+- `UPLOADS_DIR` -> default `data/uploads`
+- `STORAGE_DIR` -> default `storage`
+- `EVAL_CASES_PATH` -> default `data/evals/sample_eval_set.json`
+- `EVAL_REPORT_PATH` -> default `storage/eval_report.json`
+- `APP_LOG_LEVEL` -> default `INFO`
+
+Project Structure
+-----------------
+- `app/config.py` -> environment config and logging setup
+- `app/loader.py` -> load `.txt` and text-based `.pdf` documents from folders
+- `app/chunking.py` -> split text into overlapping chunks
+- `app/embeddings.py` -> SentenceTransformers embeddings + FAISS store
+- `app/persistence.py` -> save/load FAISS index and chunk metadata
+- `app/prompts.py` -> build context blocks and grounded prompts
+- `app/llm.py` -> call OpenAI chat completion API
+- `app/rag.py` -> retrieval + prompt assembly + answer generation
+- `app/ingest.py` -> build stores from sample/upload folders and save uploads
+- `app/services.py` -> knowledge base and RAG service layer
+- `app/main.py` -> FastAPI app, startup lifecycle, and endpoints
+- `app/evals.py` -> retrieval and answer-grounding evaluation logic
+- `ui_streamlit.py` -> chat UI, upload/reindex flow, source display
+- `run_evals.py` -> CLI entry point for evaluation runs
+- `data/sample_docs/` -> bundled starter knowledge base
+- `data/evals/sample_eval_set.json` -> fixed evaluation cases
+- `data/uploads/` -> uploaded files saved by the app
+- `storage/` -> persisted FAISS index, metadata, and evaluation reports
+
+Key Modules and Responsibilities
+--------------------------------
+
+1) Document Loading
+   File: `app/loader.py`
    Purpose:
-   - Load all .txt documents from data/sample_docs/
-   - Return structured documents with doc_id/source/text
+   - load supported files from a folder
+   - extract text from `.txt` and text-based `.pdf`
+   - skip empty documents
 
 2) Chunking
-   File: app/chunking.py
+   File: `app/chunking.py`
    Purpose:
-   - Split document text into overlapping chunks
-   - Preserve context using overlap
-   - Return list of chunk strings
+   - split text into overlapping chunks
+   - preserve context around chunk boundaries
 
-3) Embeddings + Vector Store
-   File: app/embeddings.py
+3) Embeddings and Vector Search
+   File: `app/embeddings.py`
    Purpose:
-   - Generate embeddings for document chunks
-   - Maintain FAISS index
-   - Store chunk metadata aligned with index positions
-   - Search for nearest chunks by query embedding
+   - create chunk embeddings with SentenceTransformers
+   - build and query a FAISS index
+   - keep metadata aligned with vector positions
 
-4) Prompt & Context Builder
-   File: app/prompts.py
+4) Persistence
+   File: `app/persistence.py`
    Purpose:
-   - Convert retrieved chunks into structured context blocks
-   - Build a final LLM prompt requiring grounded answers
+   - save `faiss.index` and metadata JSON under `storage/`
+   - reload the live store on API startup
 
-5) Persistence (Production Improvement)
-   File: app/persistence.py
+5) Ingestion Pipeline
+   File: `app/ingest.py`
    Purpose:
-   - Save FAISS index to disk (storage/faiss.index)
-   - Save chunk metadata to JSON (storage/metadata.json)
-   - Load index + metadata at startup for fast reuse
+   - build stores from one or more folders
+   - combine bundled sample docs with uploaded docs for the live app
+   - validate uploaded file types
+   - persist rebuilt indexes to disk
 
-6) RAG Orchestration
-   File: app/rag.py
+6) Prompt and Grounding Rules
+   File: `app/prompts.py`
    Purpose:
-   - question → retrieve chunks → build context → build prompt → generate answer
-   - return answer + sources for transparency
+   - format retrieved chunks into model context
+   - build prompts that encourage grounded answers and citations
 
-7) OpenAI Answer Generation
-   File: app/llm.py
+7) LLM Answer Generation
+   File: `app/llm.py`
    Purpose:
-   - send prompt to OpenAI model
-   - return final response text
-   - handle missing API key and failures
+   - call the configured OpenAI chat model
+   - fail clearly if `OPENAI_API_KEY` is missing
 
-8) Backend API (FastAPI)
-   File: app/main.py
+8) RAG Orchestration
+   File: `app/rag.py`
    Purpose:
-   - Start server with lifespan startup handler
-   - Load FAISS index once at startup
-   - Provide endpoints:
-     - GET /health
-     - POST /ask  (request: question, top_k ; response: answer + sources)
+   - retrieve chunks for a question
+   - build context and final prompt
+   - generate the grounded answer
+   - return answer plus retrieved source chunks
 
-9) Streamlit Chat UI
-   File: ui_streamlit.py
+9) Service Layer
+   File: `app/services.py`
    Purpose:
-   - Provide chat-style UI interface
-   - call backend /ask endpoint
-   - show answer + expandable sources
-   - include UI controls: top_k, show sources, show full source text, chat memory, clear chat
+   - keep API route logic thin
+   - ensure the knowledge base is loaded before answering
+   - summarize indexed documents
+   - rebuild the live store after uploads
 
-Scripts (Local Validation)
---------------------------
-- text_embeddings.py        -> validates FAISS embeddings pipeline
-- rag_retrieval_day2.py     -> validates chunking + retrieval
-- rag_ask_cli.py            -> offline prompt builder test
-- rag_ask_openai.py         -> test OpenAI RAG answering
-- ui_streamlit.py           -> final chat UI
+10) Backend API
+    File: `app/main.py`
+    Purpose:
+    - load persisted FAISS state at startup
+    - expose:
+      - `GET /`
+      - `GET /health`
+      - `GET /documents`
+      - `GET /ask`
+      - `POST /ask`
+      - `POST /reindex`
 
-Environment Configuration
--------------------------
-Required:
-- OPENAI_API_KEY environment variable must be set
+11) Streamlit Frontend
+    File: `ui_streamlit.py`
+    Purpose:
+    - provide chat-style document QA
+    - upload files and trigger rebuilds
+    - inspect indexed document summaries
+    - tune retrieval depth
+    - optionally include short chat history in the prompt
+    - show source previews or full retrieved chunks
 
-Recommended:
-- Keep API key out of code and GitHub
-- Use Windows Environment variables or session variables
+12) Evaluation Workflow
+    Files: `app/evals.py`, `run_evals.py`
+    Purpose:
+    - score whether expected docs are retrieved
+    - optionally score answers for citations, grounding, keyword coverage, and no-answer behavior
+    - write a JSON report without mutating the live knowledge base
+
+Primary User Flows
+------------------
+
+1) Local QA Flow
+   - backend loads a persisted store at startup if one exists
+   - user asks a question through Streamlit or the API
+   - app retrieves top-k chunks
+   - app builds a grounded prompt
+   - OpenAI generates an answer
+   - API returns answer plus sources
+
+2) Upload and Reindex Flow
+   - user uploads `.txt` or text-based `.pdf` files in Streamlit
+   - backend saves uploads into `data/uploads`
+   - app rebuilds a combined store from sample docs + uploads
+   - app persists the refreshed FAISS index and metadata
+
+3) Evaluation Flow
+   - CLI builds a temporary store from the chosen docs folder
+   - fixed cases are executed against retrieval, and optionally answer generation
+   - results are written to `storage/eval_report.json` unless overridden
 
 Run Instructions
 ----------------
 
 1) Install dependencies
-   pip install -r requirements.txt
+   `pip install -r requirements.txt`
 
-2) Start FastAPI backend
-   uvicorn app.main:app --reload
+2) Set environment variable
+   `OPENAI_API_KEY` must be available in the shell that runs the backend
 
-3) Start Streamlit UI
-   streamlit run ui_streamlit.py
+3) Start FastAPI
+   `uvicorn app.main:app --reload`
 
-4) Use:
-   - FastAPI docs: http://127.0.0.1:8000/docs
-   - Streamlit UI: http://127.0.0.1:8501
+4) Start Streamlit
+   `streamlit run ui_streamlit.py`
 
-Final Deliverables
-------------------
-- Full RAG system working locally
-- Answer generation grounded in retrieved chunks
-- Sources returned for transparency
-- API-ready backend + UI-ready frontend
+5) Optional evaluation commands
+   - `python run_evals.py`
+   - `python run_evals.py --with-answers`
 
-Suggested GitHub Commit Title
+Expected Deliverables
+---------------------
+- local end-to-end RAG assistant
+- FastAPI backend for asking questions and rebuilding the knowledge base
+- Streamlit UI for uploads, chat, and source inspection
+- persisted FAISS index and metadata
+- evaluation workflow with JSON reporting
+- grounded answers with traceable retrieved sources
+
+Known Limitations
+-----------------
+- best suited for small local knowledge bases
+- PDF support is limited to text-based PDFs
+- no OCR for scanned/image PDFs
+- no reranking layer after vector retrieval
+- no authentication or multi-user separation
+- evaluation coverage is still small and fixed
+
+Recommended Next Improvements
 -----------------------------
-Final: End-to-end RAG assistant with FastAPI + Streamlit UI
+- add OCR for scanned PDFs
+- support deleting or replacing uploaded documents
+- add stronger citation validation in the UI
+- introduce reranking or hybrid retrieval
+- expand automated tests around ingestion, retrieval, and API routes
+- improve evaluation coverage with harder negative and ambiguity cases

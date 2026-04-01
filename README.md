@@ -1,8 +1,8 @@
 # Knowledge-Grounded AI Assistant
 
-A personal learning project focused on building a practical Retrieval-Augmented Generation (RAG) assistant with Python, FastAPI, FAISS, Streamlit, and OpenAI.
+A Retrieval-Augmented Generation (RAG) assistant built with Python, FastAPI, FAISS, Streamlit, and OpenAI.
 
-This project lets you upload text documents, build a searchable local knowledge base, retrieve semantically relevant chunks, and generate grounded answers with inline citations.
+The system ingests `.txt` and text-based `.pdf` documents, splits them into chunks, embeds them with `sentence-transformers`, stores them in a local FAISS index, and answers questions with context-grounded responses and inline citations. It also includes a small evaluation workflow to check retrieval quality and answer grounding.
 
 ## Overview
 
@@ -260,16 +260,13 @@ These are the improvements I would like to add next:
 
 This project demonstrates:
 
-- end-to-end RAG system design
-- LLM application development with retrieval grounding
-- FastAPI backend development
-- vector search with FAISS
-- document ingestion and indexing
-- prompt design for citation-aware answers
-- benchmark-style evaluation for RAG quality
-- config-driven application settings
-- lightweight logging for indexing and retrieval workflows
-- iterative feature extension without breaking existing functionality
+- building an end-to-end RAG pipeline for unstructured document question answering
+- grounding LLM responses with retrieved context and inline source citations
+- implementing embedding-based semantic search with `sentence-transformers` and FAISS
+- exposing the workflow through a FastAPI backend and Streamlit frontend
+- supporting upload, re-index, and persisted local knowledge base workflows
+- evaluating retrieval and answer quality with a fixed benchmark set
+- organizing the application with configuration, persistence, and service layers
 
 ## Troubleshooting
 
